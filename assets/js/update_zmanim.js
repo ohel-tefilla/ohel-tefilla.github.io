@@ -225,7 +225,11 @@ async function fetchZmanimFromApi() {
             mincha.setMinutes(mincha.getMinutes() + 20);
             out.mincha = mincha;
 
-            out.shabbatMincha = roundDownToPreviousQuarterHour(new Date(out.candleLight));
+            const effectiveCandleLight = new Date(out.candleLight);
+            if (effectiveCandleLight.getMinutes() === 59) {
+                effectiveCandleLight.setMinutes(60, 0, 0);
+            }
+            out.shabbatMincha = roundDownToPreviousQuarterHour(effectiveCandleLight);
 
             out.dafYomiShabbat = new Date(out.shabbatMincha);
             out.dafYomiShabbat.setMinutes(out.dafYomiShabbat.getMinutes() - 60);
@@ -294,11 +298,22 @@ function fillDomFromZmanim(data) {
         const el = document.getElementById('shabbatMincha');
         if (el) el.innerHTML = fmt(data.shabbatMincha);
 
+        const isBefore1630 = data.shabbatMincha.getHours() < 16 ||
+            (data.shabbatMincha.getHours() === 16 && data.shabbatMincha.getMinutes() < 30);
+
         const dafEl = document.getElementById('dafYomiShabbat');
-        if (data.dafYomiShabbat && dafEl) dafEl.innerHTML = fmt(data.dafYomiShabbat);
+        const dafTime = isBefore1630 && data.avotUbanim ? data.avotUbanim : data.dafYomiShabbat;
+        if (dafTime && dafEl) dafEl.innerHTML = fmt(dafTime);
 
         const avotEl = document.getElementById('avotUbanim');
-        if (data.avotUbanim && avotEl) avotEl.innerHTML = fmt(data.avotUbanim);
+        if (avotEl) {
+            if (isBefore1630) {
+                if (avotEl.parentElement) avotEl.parentElement.style.display = 'none';
+            } else if (data.avotUbanim) {
+                if (avotEl.parentElement) avotEl.parentElement.style.display = '';
+                avotEl.innerHTML = fmt(data.avotUbanim);
+            }
+        }
     }
 
     if (data.maariv) {
